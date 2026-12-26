@@ -1,0 +1,53 @@
+diff --git a/app/src/main/java/kz/anivibe/Logic.kt b/app/src/main/java/kz/anivibe/Logic.kt
+index 73992cf..eed94a2 100644
+--- a/app/src/main/java/kz/anivibe/Logic.kt
++++ b/app/src/main/java/kz/anivibe/Logic.kt
+@@ -46,4 +46,7 @@ class CatalogVM(app:Application):AndroidViewModel(app) {
+     private val repo=Repository(dao)
+     val saved=dao.observe().stateIn(viewModelScope,SharingStarted.Eagerly,emptyList())
++    // Room сам обновляет эти данные при изменении коллекции.
++    val libraryStats = dao.statistics()
++    val recentHistory = dao.history(limit = 50)
+     private val _feeds=MutableStateFlow<Map<Request,Feed>>(emptyMap())
+     val feeds=_feeds.asStateFlow()
+diff --git a/app/src/main/java/kz/anivibe/MainActivity.kt b/app/src/main/java/kz/anivibe/MainActivity.kt
+index d6c492e..65f13bf 100644
+--- a/app/src/main/java/kz/anivibe/MainActivity.kt
++++ b/app/src/main/java/kz/anivibe/MainActivity.kt
+@@ -172,5 +172,5 @@ class MainActivity:ComponentActivity(){
+                 }
+             }
+-            composable(tabs[3]){ Profile(saved,open) }
++            composable(tabs[3]){ Profile(vm,saved,open) }
+             composable("detail"){
+                 val t=vm.selected
+@@ -260,9 +260,13 @@ class MainActivity:ComponentActivity(){
+     }
+     if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("Жинақтан өшірейік пе?")},
+-        text={Text("Сақталған прогресс те өшеді.")},
++        text={Text("Сақталған прогресс пен осы шығарманың тарихы да өшеді.")},
+         confirmButton={TextButton({confirm=false;vm.change(t,delete=true)}){Text("Өшіру")}},
+         dismissButton={TextButton({confirm=false}){Text("Бас тарту")}})
+ }
+-@Composable private fun Profile(saved:List<Saved>,open:(Title)->Unit){
++@Composable private fun Profile(vm:CatalogVM,saved:List<Saved>,open:(Title)->Unit){
++    var expanded by rememberSaveable { mutableStateOf(false) }
++    // Подписываемся на два потока, пока профиль открыт.
++    val stats by vm.libraryStats.collectAsStateWithLifecycle(initialValue = emptyList())
++    val history by vm.recentHistory.collectAsStateWithLifecycle(initialValue = emptyList())
+     val prefs=LocalContext.current.getSharedPreferences("profile",0)
+     var name by rememberSaveable {mutableStateOf(prefs.getString("name","Көрермен").orEmpty())}
+@@ -277,11 +281,6 @@ class MainActivity:ComponentActivity(){
+             }
+         }
+-        items(listOf("anime","manga")){type->
+-            val list=saved.filter { it.item.type==type }
+-            Column(Modifier.fillMaxWidth().background(panel,curve).padding(15.dp)){
+-                Text(if(type=="anime")"Аниме" else "Манга",color=accent)
+-                Text("Аяқталғаны — "+list.count { it.state==1 })
+-                Text((if(type=="anime")"Көрген сериялар" else "Оқыған тараулар")+" — "+list.sumOf { it.progress })
+-            }
++        librarySections(stats, history, expanded, { expanded = !expanded }) { key ->
++            saved.firstOrNull { it.key == key }?.let { open(it.item) }
+         }
+         item {

@@ -1,0 +1,14 @@
+<resources>
+<string name="app_name">AniVibe</string>
+<string name="home">Басты бет</string>
+<string name="search">Іздеу</string>
+<string name="collection">Жинағым</string>
+<string name="profile">Профиль</string>
+<string name="retry">Қайталау</string>
+<string name="empty">Ештеңе табылмады</string>
+<string name="more">Толығырақ</string>
+<string name="favorite">Таңдаулылар</string>
+<string name="save">Сақтау</string>
+<string name="settings">Баптаулар</string>
+<string name="original">Түпнұсқа атауын көрсету</string>
+</resources>

@@ -1,17 +1,17 @@
 diff --git a/app/src/main/java/kz/anivibe/Logic.kt b/app/src/main/java/kz/anivibe/Logic.kt
-index 73992cf..eed94a2 100644
+index 73992cf..3326743 100644
 --- a/app/src/main/java/kz/anivibe/Logic.kt
 +++ b/app/src/main/java/kz/anivibe/Logic.kt
 @@ -46,4 +46,7 @@ class CatalogVM(app:Application):AndroidViewModel(app) {
      private val repo=Repository(dao)
      val saved=dao.observe().stateIn(viewModelScope,SharingStarted.Eagerly,emptyList())
-+    // Room сам обновляет эти данные при изменении коллекции.
++    // Жинақ өзгерсе, Room осы деректерді автоматты түрде жаңартады.
 +    val libraryStats = dao.statistics()
 +    val recentHistory = dao.history(limit = 50)
      private val _feeds=MutableStateFlow<Map<Request,Feed>>(emptyMap())
      val feeds=_feeds.asStateFlow()
 diff --git a/app/src/main/java/kz/anivibe/MainActivity.kt b/app/src/main/java/kz/anivibe/MainActivity.kt
-index d6c492e..65f13bf 100644
+index d6c492e..e39adb7 100644
 --- a/app/src/main/java/kz/anivibe/MainActivity.kt
 +++ b/app/src/main/java/kz/anivibe/MainActivity.kt
 @@ -172,5 +172,5 @@ class MainActivity:ComponentActivity(){
@@ -25,14 +25,14 @@ index d6c492e..65f13bf 100644
      }
      if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("Жинақтан өшірейік пе?")},
 -        text={Text("Сақталған прогресс те өшеді.")},
-+        text={Text("Сақталған прогресс пен осы шығарманың тарихы да өшеді.")},
++        text={Text("Осы шығармаға қатысты сақталған мәліметтер мен өзгерістер тарихы да өшеді.")},
          confirmButton={TextButton({confirm=false;vm.change(t,delete=true)}){Text("Өшіру")}},
          dismissButton={TextButton({confirm=false}){Text("Бас тарту")}})
  }
 -@Composable private fun Profile(saved:List<Saved>,open:(Title)->Unit){
 +@Composable private fun Profile(vm:CatalogVM,saved:List<Saved>,open:(Title)->Unit){
 +    var expanded by rememberSaveable { mutableStateOf(false) }
-+    // Подписываемся на два потока, пока профиль открыт.
++    // Профиль ашық тұрғанда статистика мен тарихтың өзгерістерін бақылап отырамыз.
 +    val stats by vm.libraryStats.collectAsStateWithLifecycle(initialValue = emptyList())
 +    val history by vm.recentHistory.collectAsStateWithLifecycle(initialValue = emptyList())
      val prefs=LocalContext.current.getSharedPreferences("profile",0)

@@ -17,30 +17,30 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-// Shelf хранит ответы каталога. Одной странице запроса соответствует один ключ.
+// Shelf каталогтан келген жауаптарды сақтайды. Әр беттің өз кілті бар.
 @Entity
 data class Shelf(@PrimaryKey val key: String, val payload: String, val updated: Long)
 
-// Saved хранит текущее состояние каждой работы в личной коллекции.
+// Saved кестесінде жинақтағы әр шығарманың қазіргі күйі сақталады.
 @Entity
 data class Saved(
-    @PrimaryKey val key: String, // Например, anime-7 и manga-7 — разные записи.
-    @Embedded val item: Title, // Room положит поля Title в эту же таблицу.
+    @PrimaryKey val key: String, // Мысалы, anime-7 мен manga-7 екі бөлек жазба болады.
+    @Embedded val item: Title, // Room осы кестеге Title өрістерін де қосады.
     val progress: Int = 0,
-    val state: Int = 2, // 0 — в процессе, 1 — завершено, 2 — в планах.
+    val state: Int = 2, // 0 — көріп не оқып жүрмін, 1 — аяқтадым, 2 — жоспарымда бар.
     val favorite: Boolean = false,
     val updated: Long = System.currentTimeMillis()
 )
 
-// Каждое изменение прогресса — отдельная строка. Например, с 3 серий до 4.
+// Серия не тарау саны өзгерген сайын жаңа жол қосылады. Мысалы, 3 → 4.
 @Entity(
     foreignKeys = [ForeignKey(
         entity = Saved::class,
         parentColumns = ["key"],
         childColumns = ["titleKey"],
-        onDelete = ForeignKey.CASCADE // При удалении тайтла удаляется только его история.
+        onDelete = ForeignKey.CASCADE // Шығарманы өшіргенде тек соның тарихы өшеді.
     )],
-    indices = [Index(value = ["titleKey"])] // Помогает быстро найти события по ключу.
+    indices = [Index(value = ["titleKey"])] // Индекс өзгерістерді кілт арқылы тез табуға көмектеседі.
 )
 data class ProgressHistory(
     @PrimaryKey(autoGenerate = true) val eventId: Long = 0,
@@ -50,7 +50,7 @@ data class ProgressHistory(
     val recordedAt: Long
 )
 
-// Две модели для экрана ниже — результаты запросов. Отдельных таблиц для них нет.
+// Төмендегі екі класс сұраныс нәтижесін экранға шығаруға арналған. Оларға бөлек кесте қажет емес.
 data class HistoryRow(
     val eventId: Long,
     val titleKey: String,
@@ -71,7 +71,7 @@ data class LibraryStats(
     val units: Long
 )
 
-// Сохраняем методы, которые уже вызывает код команды.
+// Команда қолданып жүрген әдістердің атауы мен параметрлерін сақтадық.
 interface LibraryDao {
     fun observe(): Flow<List<Saved>>
     suspend fun read(id: String): Saved?
@@ -84,7 +84,7 @@ interface LibraryDao {
 
 @Dao
 abstract class RoomLibraryDao : LibraryDao {
-    // Flow сообщает экрану об изменениях в коллекции.
+    // Жинақ өзгергенде Flow жаңарған тізімді экранға жібереді.
     @Query("SELECT * FROM Saved ORDER BY updated DESC, `key` ASC")
     abstract override fun observe(): Flow<List<Saved>>
 
@@ -94,19 +94,19 @@ abstract class RoomLibraryDao : LibraryDao {
     @Query("SELECT progress FROM Saved WHERE `key` = :id")
     protected abstract suspend fun previousProgress(id: String): Int?
 
-    // Upsert добавляет новую запись или обновляет старую без потери истории.
+    // Upsert жаңа жазба қосады немесе бұрынғы жазбаны тарихын сақтай отырып жаңартады.
     @Upsert
     protected abstract suspend fun putSaved(value: Saved)
 
     @Insert
     protected abstract suspend fun logChange(event: ProgressHistory)
 
-    // Запись прогресса и события проходит целиком. При ошибке обе правки отменяются.
+    // Сан мен оның өзгеру тарихын бірге сақтаймыз. Қате болса, екі өзгеріс те кері қайтарылады.
     @Transaction
     override suspend fun save(value: Saved) {
-        val before = previousProgress(value.key) ?: 0 // У нового тайтла прогресс начинается с нуля.
+        val before = previousProgress(value.key) ?: 0 // Жаңа шығарма үшін бастапқы сан нөлге тең.
         putSaved(value)
-        // Нажатие на сердечко без изменения счётчика в историю не попадёт.
+        // Тек жүрекшені бассақ, серия не тарау саны өзгермейді, сондықтан тарихқа жазба қосылмайды.
         if (before != value.progress) {
             logChange(ProgressHistory(
                 titleKey = value.key,
@@ -120,7 +120,7 @@ abstract class RoomLibraryDao : LibraryDao {
     @Delete
     abstract override suspend fun remove(value: Saved)
 
-    // JOIN берёт название из Saved. Сначала показываем самые новые события.
+    // JOIN арқылы шығарма атауын Saved кестесінен аламыз. Соңғы өзгеріс бірінші көрсетіледі.
     @Query("""
         SELECT h.eventId, h.titleKey, s.name, s.type,
                h.fromProgress, h.toProgress, h.recordedAt
@@ -129,7 +129,7 @@ abstract class RoomLibraryDao : LibraryDao {
     """)
     abstract fun history(limit: Int): Flow<List<HistoryRow>>
 
-    // Считаем по Saved отдельно для аниме и манги. После 3 → 4 итог равен 4.
+    // Аниме мен манганы бөлек есептейміз. Серия саны 3-тен 4-ке өссе, қорытындыда 4 болады.
     @Query("""
         SELECT type, COUNT(*) AS titles,
                SUM(CASE WHEN favorite = 1 THEN 1 ELSE 0 END) AS favorites,
@@ -147,7 +147,7 @@ abstract class RoomLibraryDao : LibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract override suspend fun cache(value: Shelf)
 
-    // Оставляем 80 страниц. При равном времени выше стоит последняя вставленная строка.
+    // Соңғы 80 бетті қалдырамыз. Уақыты бірдей болса, кейін жазылған бетке басымдық береміз.
     @Query("""
         DELETE FROM Shelf WHERE `key` NOT IN (
             SELECT `key` FROM Shelf ORDER BY updated DESC, rowid DESC LIMIT 80
@@ -156,7 +156,7 @@ abstract class RoomLibraryDao : LibraryDao {
     abstract override suspend fun trim()
 }
 
-// Room добавит новую таблицу при обновлении с версии 1. Старые события не восстанавливаем.
+// 1-нұсқадан 2-нұсқаға өткенде Room жаңа кесте қосады. Бұрынғы өзгерістердің тарихы бос болады.
 @Database(
     entities = [Shelf::class, Saved::class, ProgressHistory::class],
     version = 2,

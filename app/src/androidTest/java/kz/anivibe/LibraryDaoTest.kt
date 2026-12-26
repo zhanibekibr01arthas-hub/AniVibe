@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LibraryDaoTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    // Используем отдельный файл. Данные пользователя в anivibe.db не трогаем.
+    // Сынаққа бөлек файл ашамыз. Пайдаланушының anivibe.db файлындағы деректер өзгермейді.
     private val name = "dao-test-${UUID.randomUUID()}.db"
     private lateinit var db: LibraryDb
     private val dao get() = db.dao()
@@ -36,10 +36,11 @@ class LibraryDaoTest {
     }
 
     private fun title(type: String) = Title(
-        id = 7, type = type, name = "Test", original = "", poster = "", score = 0.0,
+        id = 7, type = type, name = "Сынақ", original = "", poster = "", score = 0.0,
         year = "", genres = "", total = 12, maker = "", status = "", volumes = 0
     )
 
+    // Екі беттің уақыты бірдей болса, кейін жазылған бет қалуы керек.
     @Test
     fun trimRetainsTheLastWriteWhenTimestampsTie() = runBlocking {
         dao.cache(Shelf("first", "[]", 10L))
@@ -54,6 +55,7 @@ class LibraryDaoTest {
         }
     }
 
+    // Бетті жаңартқанда, оның соңғы мазмұны сақталуы керек.
     @Test
     fun refreshingAnExistingPageKeepsItsNewPayload() = runBlocking {
         for (i in 1..80) dao.cache(Shelf("page-$i", "[]", i.toLong()))
@@ -68,6 +70,7 @@ class LibraryDaoTest {
         assertEquals(Shelf("page-81", "[]", 81L), dao.cached("page-81"))
     }
 
+    // Дерекқорды қайта ашқанда, серия саны мен таңдаулы белгісі сақталуы керек.
     @Test
     fun updatedProgressAndFavoriteSurviveReopeningTheDatabase() = runBlocking {
         val item = title("anime")
@@ -82,6 +85,7 @@ class LibraryDaoTest {
         assertEquals(listOf(changed), dao.observe().first())
     }
 
+    // Анимені өшіргенде, нөмірі бірдей манганың деректері сақталуы керек.
     @Test
     fun trimmingAndRemovingAnAnimePreserveMangaWithTheSameId() = runBlocking {
         val anime = title("anime").let { Saved(it.key, it, progress = 3) }
@@ -99,6 +103,7 @@ class LibraryDaoTest {
         assertEquals(manga, dao.read(manga.key))
         assertEquals(listOf(manga.key), dao.history(50).first().map { it.titleKey })
     }
+    // Тарихқа тек серия немесе тарау санының өзгерісі жазылады.
     @Test
     fun historySkipsFavoriteAndStatusButRecordsCorrections() = runBlocking {
         val anime = title("anime")
@@ -107,7 +112,7 @@ class LibraryDaoTest {
         dao.save(saved.copy(favorite = true, state = 0))
         assertEquals(emptyList<HistoryRow>(), dao.history(50).first())
 
-        // Одинаковое время не меняет последовательность событий.
+        // Уақыты бірдей болса да, өзгерістердің реті сақталуы керек.
         dao.save(saved.copy(progress = 3))
         dao.save(saved.copy(progress = 4))
         dao.save(saved.copy(progress = 4, favorite = true))
@@ -120,6 +125,7 @@ class LibraryDaoTest {
         assertEquals(anime.name, changes.first().name)
     }
 
+    // Әр шығарманы бір рет санаймыз. Сериялар мен тарауларды бөлек есептейміз.
     @Test
     fun statisticsCountEachTitleOnceAndSeparateEpisodesFromChapters() = runBlocking {
         assertEquals(emptyList<LibraryStats>(), dao.statistics().first())
@@ -136,28 +142,30 @@ class LibraryDaoTest {
         ), dao.statistics().first())
     }
 
+    // Қате болса, жаңа сан да, тарихтағы жаңа жазба да сақталмауы керек.
     @Test
     fun cancelledChangeRollsBackProgressAndItsHistory() = runBlocking {
         val a = title("anime")
         val initial = Saved(a.key, a)
         dao.save(initial)
-        // Имитируем ошибку в транзакции, которую открывает ViewModel.
+        // Тексеру үшін ViewModel ашқан транзакцияда әдейі қате туғызамыз.
         val failure = runCatching {
             db.withTransaction {
                 dao.save(initial.copy(progress = 1))
-                error("rollback test")
+                error("Транзакцияны кері қайтару сынағы")
             }
         }.exceptionOrNull()
-        assertEquals("rollback test", failure?.message)
+        assertEquals("Транзакцияны кері қайтару сынағы", failure?.message)
         assertEquals(initial, dao.read(a.key))
         assertEquals(emptyList<HistoryRow>(), dao.history(50).first())
     }
 
+    // Нұсқаны жаңартқанда, жинақ пен кэш сақталып, тарих бос болуы керек.
     @Test
     fun migrationFromV1KeepsSavedAndShelfWithoutInventingHistory() = runBlocking {
         db.close()
         context.deleteDatabase(name)
-        // Создаём файл со старой структурой и открываем его через новую Room.
+        // Бұрынғы құрылыммен файл жасап, оны дерекқордың жаңа нұсқасында ашамыз.
         val old = context.openOrCreateDatabase(name, android.content.Context.MODE_PRIVATE, null)
         try {
             old.execSQL("CREATE TABLE Shelf (`key` TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL, updated INTEGER NOT NULL)")
@@ -169,7 +177,7 @@ class LibraryDaoTest {
                 total INTEGER NOT NULL, maker TEXT NOT NULL, status TEXT NOT NULL, volumes INTEGER NOT NULL
             )""")
             old.execSQL("INSERT INTO Shelf VALUES ('top', '[]', 11)")
-            old.execSQL("INSERT INTO Saved VALUES ('anime-7',3,0,1,10,7,'anime','Test','','',0.0,'','',12,'','',0)")
+            old.execSQL("INSERT INTO Saved VALUES ('anime-7',3,0,1,10,7,'anime','Сынақ','','',0.0,'','',12,'','',0)")
             old.version = 1
         } finally {
             old.close()

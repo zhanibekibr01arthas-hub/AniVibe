@@ -20,7 +20,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-// Профиль получает готовые итоги из Room. Если записей ещё нет, показываем нули.
+// Профильге дайын статистика Room арқылы келеді. Жинақ бос болса, нөл көрсетеміз.
 fun LazyListScope.librarySections(
     stats: List<LibraryStats>,
     recent: List<HistoryRow>,
@@ -41,9 +41,9 @@ fun LazyListScope.librarySections(
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleMedium
                 )
-                val label = if (anime) "Көрген сериялар" else "Оқыған тараулар"
+                val label = if (anime) "Көрген серияларым" else "Оқыған тарауларым"
                 Text("$label — ${row?.units ?: 0}", fontWeight = FontWeight.Bold)
-                Text("Жинақта — ${row?.titles ?: 0}   •   Таңдаулы — ${row?.favorites ?: 0}")
+                Text("Жинақта — ${row?.titles ?: 0}   •   Таңдаулылар — ${row?.favorites ?: 0}")
                 Text("Аяқталғаны — ${row?.completed ?: 0}")
                 val active = if (anime) "Көріп жүрмін" else "Оқып жүрмін"
                 Text("$active — ${row?.inProgress ?: 0}   •   Жоспарда — ${row?.planned ?: 0}")
@@ -51,14 +51,14 @@ fun LazyListScope.librarySections(
         }
     }
     item(key = "history-heading") {
-        Text("Прогресс тарихы", style = MaterialTheme.typography.titleLarge)
+        Text("Көру және оқу тарихы", style = MaterialTheme.typography.titleLarge)
         if (recent.isEmpty()) {
-            Text("Серия немесе тарау санын өзгерткенде, тарих осында көрінеді.")
+            Text("Көрген серияңыздың немесе оқыған тарауыңыздың санын өзгертсеңіз, ол осы жерде көрінеді.")
         } else {
-            Text("Соңғы өзгерістер (ең көбі 50)", style = MaterialTheme.typography.bodySmall)
+            Text("Мұнда ең көбі 50 өзгеріс көрсетіледі.", style = MaterialTheme.typography.bodySmall)
         }
     }
-    // Оставляем место для избранного. По кнопке открывается до 50 событий.
+    // Алдымен соңғы үш өзгерісті көрсетеміз. Батырманы басқанда 50-ге дейінгі жазба ашылады.
     val visible = if (expanded) recent else recent.take(3)
     items(visible, key = { "history-${it.eventId}" }) { event ->
         val time = remember(event.recordedAt) {
@@ -78,7 +78,7 @@ fun LazyListScope.librarySections(
     }
     if (recent.size > 3) item(key = "history-toggle") {
         TextButton(onClick = toggleHistory) {
-            Text(if (expanded) "Жию" else "Көбірек көрсету (${recent.size})")
+            Text(if (expanded) "Аз көрсету" else "Көбірек көрсету (${recent.size})")
         }
     }
 }

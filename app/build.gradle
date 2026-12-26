@@ -38,7 +38,7 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
 
-// Room uses the checked-in v1 schema to generate the v1 -> v2 migration.
+// Room 1-нұсқаның сақталған сызбасы арқылы 2-нұсқаға өту кодын жасайды.
 kapt {
     arguments {
         arg("room.schemaLocation", "$projectDir/schemas")

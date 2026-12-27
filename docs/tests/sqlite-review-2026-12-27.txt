@@ -1,0 +1,28 @@
+SQLite 3.55.0 · Тексерілетін DAO сұраныстары — ['cached', 'history', 'observe', 'previousProgress', 'read', 'statistics', 'trim']
+test_cache_80 (__main__.Checks.test_cache_80)
+Кэште 80 бет болса, барлығы сақталады. ... ok
+test_cache_all_tied (__main__.Checks.test_cache_all_tied)
+Барлық беттің уақыты бірдей болса, соңғы 80 бет қалады. ... ok
+test_cache_boundary_tie (__main__.Checks.test_cache_boundary_tie)
+Уақыты бірдей екі беттің кейін жазылғаны қалады. ... ok
+test_cache_replace_and_read (__main__.Checks.test_cache_replace_and_read)
+Бет жаңарғаннан кейін оның соңғы мазмұны оқылады. ... ok
+test_cache_time_beats_insert_order (__main__.Checks.test_cache_time_beats_insert_order)
+Уақыттары әртүрлі болса, уақыты жаңарақ беттер қалады. ... ok
+test_cascade_only_for_removed_title (__main__.Checks.test_cascade_only_for_removed_title)
+Тек өшірілген шығарманың тарихы жойылады. ... ok
+test_counts_per_type_without_double_counting (__main__.Checks.test_counts_per_type_without_double_counting)
+Аниме мен манга бөлек саналады, бір шығарма екі рет есептелмейді. ... ok
+test_empty_collection (__main__.Checks.test_empty_collection)
+Жинақ бос болса, артық дерек шықпайды. ... ok
+test_foreign_key_rollback (__main__.Checks.test_foreign_key_rollback)
+Сыртқы кілт қате болса, транзакциядағы өзгерістер кері қайтарылады. ... ok
+test_history_join_order_and_limit (__main__.Checks.test_history_join_order_and_limit)
+Тарихта атау, өзгерістердің реті және жазба саны дұрыс көрсетіледі. ... ok
+test_schema_delta_keeps_v1_rows (__main__.Checks.test_schema_delta_keeps_v1_rows)
+Тарих кестесі қосылғанда бұрынғы жинақ пен кэш сақталады. ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.012s
+
+OK

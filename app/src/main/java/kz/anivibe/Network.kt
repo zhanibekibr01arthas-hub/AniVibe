@@ -15,13 +15,13 @@ interface Jikan {
     @GET("genres/{type}") suspend fun genres(@Path("type") type:String):Genres
 }
 object Network {
-    val api=Retrofit.Builder().baseUrl("https://api.jikan.moe/v4/")
+    val api=Retrofit.Builder().baseUrl(BuildConfig.API_URL)
         .client(OkHttpClient.Builder().callTimeout(12,TimeUnit.SECONDS).build())
         .addConverterFactory(GsonConverterFactory.create()).build().create(Jikan::class.java)
     private val lock=Mutex()
     private var last=0L
     suspend fun <T> limited(block:suspend ()->T):T=lock.withLock {
-        delay((last+550-System.currentTimeMillis()).coerceIn(0,550))
+        delay((last+650-System.currentTimeMillis()).coerceIn(0,650))
         last=System.currentTimeMillis()
         block()
     }

@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -160,15 +161,17 @@ class LibraryDaoTest {
         assertEquals(emptyList<HistoryRow>(), dao.history(50).first())
     }
 
-    // Нұсқаны жаңартқанда, жинақ пен кэш сақталып, тарих бос болуы керек.
-    @Test
-    fun migrationFromV1KeepsSavedAndShelfWithoutInventingHistory() = runBlocking {
+    // Ерте 1-нұсқада Shelf кестесі болмауы мүмкін.
+    private fun createLegacyV1(withShelf: Boolean) {
         db.close()
         context.deleteDatabase(name)
         // Бұрынғы құрылыммен файл жасап, оны дерекқордың жаңа нұсқасында ашамыз.
         val old = context.openOrCreateDatabase(name, android.content.Context.MODE_PRIVATE, null)
         try {
-            old.execSQL("CREATE TABLE Shelf (`key` TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL, updated INTEGER NOT NULL)")
+            if (withShelf) {
+                old.execSQL("CREATE TABLE Shelf (`key` TEXT NOT NULL PRIMARY KEY, payload TEXT NOT NULL, updated INTEGER NOT NULL)")
+                old.execSQL("INSERT INTO Shelf VALUES ('top', '[]', 11)")
+            }
             old.execSQL("""CREATE TABLE Saved (
                 `key` TEXT NOT NULL PRIMARY KEY, progress INTEGER NOT NULL, state INTEGER NOT NULL,
                 favorite INTEGER NOT NULL, updated INTEGER NOT NULL, id INTEGER NOT NULL,
@@ -176,13 +179,18 @@ class LibraryDaoTest {
                 poster TEXT NOT NULL, score REAL NOT NULL, year TEXT NOT NULL, genres TEXT NOT NULL,
                 total INTEGER NOT NULL, maker TEXT NOT NULL, status TEXT NOT NULL, volumes INTEGER NOT NULL
             )""")
-            old.execSQL("INSERT INTO Shelf VALUES ('top', '[]', 11)")
             old.execSQL("INSERT INTO Saved VALUES ('anime-7',3,0,1,10,7,'anime','Сынақ','','',0.0,'','',12,'','',0)")
             old.version = 1
         } finally {
             old.close()
         }
         db = open()
+    }
+
+    // Нұсқаны жаңартқанда, жинақ пен кэш сақталып, тарих бос болуы керек.
+    @Test
+    fun migrationFromV1KeepsSavedAndShelfWithoutInventingHistory() = runBlocking {
+        createLegacyV1(withShelf = true)
         val a = title("anime")
         val saved = Saved(a.key, a, 3, 0, true, 10L)
         assertEquals(saved, dao.read(a.key))
@@ -190,5 +198,47 @@ class LibraryDaoTest {
         assertEquals(emptyList<HistoryRow>(), dao.history(50).first())
         dao.save(saved.copy(progress = 4))
         assertEquals(3, dao.history(1).first().single().fromProgress)
+    }
+
+    @Test
+    fun migrationFromLegacyV1WithoutShelfCreatesItAndKeepsProgress() = runBlocking {
+        createLegacyV1(withShelf = false)
+        val a = title("anime")
+        val saved = Saved(a.key, a, 3, 0, true, 10L)
+        assertEquals(saved, dao.read(a.key))
+        assertNull(dao.cached("top"))
+        assertEquals(emptyList<HistoryRow>(), dao.history(50).first())
+        dao.cache(Shelf("top", "[]", 11L))
+        assertEquals(Shelf("top", "[]", 11L), dao.cached("top"))
+        dao.save(saved.copy(progress = 4))
+        assertEquals(4, dao.read(a.key)?.progress)
+        assertEquals(3, dao.history(1).first().single().fromProgress)
+        db.close()
+        db = open()
+        assertEquals(4, dao.read(a.key)?.progress)
+        assertEquals(true, dao.read(a.key)?.favorite)
+        assertEquals(Shelf("top", "[]", 11L), dao.cached("top"))
+    }
+
+    @Test fun cachedRatingsAndProgressAfterReopen() = runBlocking {
+        val requests = listOf(Request("anime"),Request("manga"),Request("anime",5,genre=1))
+        val source = Repository(dao) { q ->
+            val file = if (q.section == 5) q.type else "top_" + q.type
+            context.assets.open("catalog/$file.json").bufferedReader().use {
+                com.google.gson.Gson().fromJson(it,Page::class.java)
+            }
+        }
+        val pages = requests.map { source.load(it,true).last().result!! }
+        val t = pages.first().items.first()
+        dao.save(Saved(t.key,t,1))
+        db.close()
+        db = open()
+        val disconnected = Repository(dao) { throw java.io.IOException() }
+        requests.forEachIndexed { i,q ->
+            val result = disconnected.load(q,true).last()
+            assertEquals(pages[i],result.result)
+            assertEquals(true,result.error != null)
+        }
+        assertEquals(1,dao.read(t.key)?.progress)
     }
 }

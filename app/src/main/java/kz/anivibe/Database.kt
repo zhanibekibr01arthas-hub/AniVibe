@@ -15,6 +15,8 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 // Shelf каталогтан келген жауаптарды сақтайды. Әр беттің өз кілті бар.
@@ -156,12 +158,27 @@ abstract class RoomLibraryDao : LibraryDao {
     abstract override suspend fun trim()
 }
 
+// Кейбір ерте 1-нұсқа дерекқорларында Shelf әлі болмаған.
+// Бар кэшті немесе Saved жазбаларын өшірмей, жетіспейтін кестені қосамыз.
+class EnsureLegacyShelf : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `Shelf` (
+                `key` TEXT NOT NULL,
+                `payload` TEXT NOT NULL,
+                `updated` INTEGER NOT NULL,
+                PRIMARY KEY(`key`)
+            )
+        """.trimIndent())
+    }
+}
+
 // 1-нұсқадан 2-нұсқаға өткенде Room жаңа кесте қосады. Бұрынғы өзгерістердің тарихы бос болады.
 @Database(
     entities = [Shelf::class, Saved::class, ProgressHistory::class],
     version = 2,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)]
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = EnsureLegacyShelf::class)]
 )
 abstract class LibraryDb : RoomDatabase() {
     abstract fun dao(): RoomLibraryDao

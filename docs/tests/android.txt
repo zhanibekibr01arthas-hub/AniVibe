@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+
+kz.anivibe.DeviceTest:..
+kz.anivibe.LibraryDaoTest:.........
+
+Time: 60.383
+
+OK (11 tests)

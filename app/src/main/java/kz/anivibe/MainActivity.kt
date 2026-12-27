@@ -1,11 +1,14 @@
 package kz.anivibe
 
 import android.os.Bundle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
@@ -83,6 +86,8 @@ class MainActivity:ComponentActivity(){
     } else if(f?.result?.items?.isEmpty()==true) Text(stringResource(R.string.empty),color=muted)
 }
 @Composable private fun Vibe(vm:CatalogVM){
+    val seasonalPrefs = LocalContext.current.getSharedPreferences("profile", 0)
+    var winter by rememberSaveable { mutableStateOf(seasonalPrefs.getBoolean("winter",true)) }
     val nav=rememberNavController()
     val saved by vm.saved.collectAsStateWithLifecycle()
     val feeds by vm.feeds.collectAsStateWithLifecycle()
@@ -103,7 +108,16 @@ class MainActivity:ComponentActivity(){
             composable(tabs[0]){
                 LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp)){
                     item {
-                        Text("AniVibe",fontSize=31.sp,color=accent,fontWeight=FontWeight.Black)
+                        if (winter) {
+                            Box(Modifier.fillMaxWidth().clip(curve)) {
+                                NightCover(true,Modifier.matchParentSize())
+                                Column(Modifier.background(Brush.horizontalGradient(listOf(bg,Color.Transparent)))
+                                    .padding(14.dp)) {
+                                    Text("AniVibe",fontSize=28.sp,color=Color.White,fontWeight=FontWeight.Black)
+                                    Text("Жаңа жыл құтты болсын!",color=Color.White,fontSize=14.sp)
+                                }
+                            }
+                        } else Text("AniVibe",fontSize=31.sp,color=accent,fontWeight=FontWeight.Black)
                         Choice(listOf("Аниме","Манга"),if(type=="anime")0 else 1){type=if(it==0)"anime" else "manga";genre=0}
                         feeds[Request(type)]?.result?.items?.firstOrNull()?.let { t->
                             Box(Modifier.fillMaxWidth().height(278.dp).clip(curve).clickable { open(t) }){
@@ -171,7 +185,10 @@ class MainActivity:ComponentActivity(){
                     }
                 }
             }
-            composable(tabs[3]){ Profile(saved,open) }
+            composable(tabs[3]){ Profile(vm,saved,open,winter) {
+                winter=it
+                seasonalPrefs.edit().putBoolean("winter",it).apply()
+            } }
             composable("detail"){
                 val t=vm.selected
                 if(t==null) LaunchedEffect(Unit){nav.popBackStack()}
@@ -259,52 +276,172 @@ class MainActivity:ComponentActivity(){
         if(s!=null)TextButton({confirm=true}){Text("Жинақтан алып тастау",color=Color(0xFFFF9999))}
     }
     if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("Жинақтан өшірейік пе?")},
-        text={Text("Сақталған прогресс те өшеді.")},
+        text={Text("Осы шығармаға қатысты сақталған мәліметтер мен өзгерістер тарихы да өшеді.")},
         confirmButton={TextButton({confirm=false;vm.change(t,delete=true)}){Text("Өшіру")}},
         dismissButton={TextButton({confirm=false}){Text("Бас тарту")}})
 }
-@Composable private fun Profile(saved:List<Saved>,open:(Title)->Unit){
-    val prefs=LocalContext.current.getSharedPreferences("profile",0)
-    var name by rememberSaveable {mutableStateOf(prefs.getString("name","Көрермен").orEmpty())}
-    var edit by remember {mutableStateOf(false)}
-    LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp)){
-        item {
-            Heading("Профиль")
-            Column(Modifier.fillMaxWidth().clip(curve).background(Brush.linearGradient(listOf(Color(0xFF553975),panel))).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                Text(name.take(1).uppercase(),Modifier.background(accent,RoundedCornerShape(50)).padding(24.dp,14.dp),fontSize=32.sp,color=bg)
-                Heading(name)
-                TextButton({edit=true}){Text("Есімді өзгерту")}
-            }
-        }
-        items(listOf("anime","manga")){type->
-            val list=saved.filter { it.item.type==type }
-            Column(Modifier.fillMaxWidth().background(panel,curve).padding(15.dp)){
-                Text(if(type=="anime")"Аниме" else "Манга",color=accent)
-                Text("Аяқталғаны — "+list.count { it.state==1 })
-                Text((if(type=="anime")"Көрген сериялар" else "Оқыған тараулар")+" — "+list.sumOf { it.progress })
-            }
-        }
-        item {
-            Heading("Таңдаулылар")
-            if(saved.none{it.favorite})Text("Ұнаған шығармаға жүрек белгісін қойыңыз.",color=muted)
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                items(saved.filter { it.favorite }){Tile(it.item,open)}
-            }
-            Heading(stringResource(R.string.settings))
-            var original by remember { mutableStateOf(prefs.getBoolean("original",true)) }
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Text(stringResource(R.string.original),Modifier.weight(1f))
-                Switch(original,{original=it;prefs.edit().putBoolean("original",it).apply()})
-            }
-            Heading("Қосымша туралы")
-            Text("AniVibe 1.0 • Аниме және манга каталогы\nДерек көзі — Jikan / MyAnimeList",color=muted)
-        }
+@Composable private fun Profile(vm:CatalogVM,saved:List<Saved>,open:(Title)->Unit,winter:Boolean,setWinter:(Boolean)->Unit){
+    val stats by vm.libraryStats.collectAsStateWithLifecycle(initialValue = emptyList())
+    val history by vm.recentHistory.collectAsStateWithLifecycle(initialValue = emptyList())
+    val prefs = LocalContext.current.getSharedPreferences("profile", 0)
+    var name by rememberSaveable { mutableStateOf(prefs.getString("name","Көрермен").orEmpty()) }
+    var edit by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
+    var original by rememberSaveable { mutableStateOf(prefs.getBoolean("original", true)) }
+    var avatar by rememberSaveable { mutableStateOf(prefs.getString("avatar","🦊").orEmpty()) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var group by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("") }
+    var details by rememberSaveable { mutableStateOf(false) }
+    val titles = remember(saved) { saved.associateBy { it.key } }
+    val genres = remember(saved) {
+        saved.flatMap { it.genreNamesForProfile() }.groupingBy { it }.eachCount()
+            .toList().sortedByDescending { it.second }
     }
-    if(edit){
-        var draft by remember {mutableStateOf(name)}
-        AlertDialog(onDismissRequest={edit=false},title={Text("Есіміңіз")},
-            text={OutlinedTextField(draft,{draft=it.take(28)},singleLine=true)},
-            confirmButton={TextButton({name=draft.trim();prefs.edit().putString("name",name).apply();edit=false},enabled=draft.isNotBlank()){Text(stringResource(R.string.save))}},
-            dismissButton={TextButton({edit=false}){Text("Бас тарту")}})
+    val labels = listOf("Басталған","Аяқталған","Жоспарда")
+    val counts = labels.mapIndexed { index,label -> label to saved.count { it.state == index } }
+    val favorites = saved.filter { it.favorite }
+    LazyColumn(contentPadding = PaddingValues(bottom=20.dp),
+        verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text("Менің профилім",Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=21.sp)
+                IconButton({ settings=true }) {
+                    Icon(Icons.Default.Settings,stringResource(R.string.settings),tint=accent)
+                }
+            }
+            Column(Modifier.fillMaxWidth().clip(curve).background(panel),
+                horizontalAlignment=Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(182.dp)) {
+                    NightCover(winter,Modifier.fillMaxWidth().height(144.dp))
+                    Box(Modifier.align(Alignment.BottomCenter).size(84.dp)
+                        .clip(RoundedCornerShape(24.dp)).background(panel).padding(4.dp)
+                        .clip(RoundedCornerShape(21.dp)).background(Brush.linearGradient(
+                            listOf(Color(0xFF96E7EF),accent))).clickable { choosing=true },
+                        contentAlignment=Alignment.Center) {
+                        Text(avatar,fontSize=40.sp,
+                            modifier=Modifier.semantics { contentDescription="Аватарды өзгерту" })
+                    }
+                }
+                Text(name,Modifier.padding(horizontal=14.dp,vertical=4.dp),fontSize=21.sp,
+                    fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    TextButton({ edit=true }) { Text("Есімді өзгерту") }
+                    TextButton({ choosing=true }) { Text("Аватар") }
+                }
+                Column(Modifier.padding(horizontal=14.dp)) {
+                    HorizontalDivider(color=Color.White.copy(alpha=.1f))
+                    ProfileStats(stats,details) { details = !details }
+                    if (details) Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
+        item { Breakdown("Жанрлар", genres) { group="genre"; filter=it } }
+        item { Breakdown("Жинақтағы прогресс", counts) { group="state"; filter=it } }
+        item { ProfileLink(Icons.Default.List,"Барлық шығармалар",saved.size) { group="all" } }
+        item { ProfileLink(Icons.Default.Favorite,"Таңдаулылар",favorites.size) { group="fav" } }
+        item { ProfileLink(Icons.Default.DateRange,"Көру және оқу тарихы",history.size) { group="history" } }
+    }
+    if (choosing) {
+        AlertDialog(onDismissRequest={ choosing=false },title={ Text("Аватар таңдаңыз") },
+            text={
+                Column {
+                    listOf("🦊","🐼","🐱","🐧","⛄","🦌","🐲","🌙","🎄").chunked(3).forEach { line ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
+                            line.forEach { face ->
+                                TextButton({
+                                    avatar=face
+                                    prefs.edit().putString("avatar",face).apply()
+                                    choosing=false
+                                }) { Text(face,fontSize=28.sp) }
+                            }
+                        }
+                    }
+                }
+            },confirmButton={ TextButton({ choosing=false }) { Text("Жабу") } })
+    }
+    if (group.isNotEmpty()) {
+        val heading = when(group) {
+            "all" -> "Жинағым"
+            "fav" -> "Таңдаулылар"
+            "history" -> "Көру және оқу тарихы"
+            else -> filter
+        }
+        val entries = when(group) {
+            "genre" -> saved.filter { filter in it.genreNamesForProfile() }
+            "state" -> saved.filter { it.state == labels.indexOf(filter) }
+            "fav" -> favorites
+            else -> saved
+        }
+        AlertDialog(onDismissRequest={ group="" },title={ Text(heading) },text={
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max=420.dp),
+                verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                if (group=="history") {
+                    if (history.isEmpty()) item {
+                        ProfileEmpty("Тарих әзірге бос","Серия немесе тарау санын өзгерткенде жазба осында көрінеді.")
+                    }
+                    items(history,key={ it.eventId }) { event ->
+                        val title = titles[event.titleKey]?.item
+                        ProfileEntry(title,event.name,profileTime(event.recordedAt),
+                            "${event.fromProgress} → ${event.toProgress} " +
+                                if (event.type=="anime") "серия" else "тарау",
+                            { group=""; title?.let(open) })
+                    }
+                } else {
+                    if (entries.isEmpty()) item {
+                        ProfileEmpty("Тізім әзірге бос",when(group) {
+                            "fav" -> "Шығарма бетінде жүрекшені басыңыз."
+                            "state" -> "Жинақта осы күйдегі шығарма жоқ."
+                            else -> "Каталогтан шығарма қосыңыз."
+                        })
+                    }
+                    items(entries,key={ it.key }) { entry ->
+                        ProfileEntry(entry.item,entry.item.name,
+                            if (entry.item.type=="anime") "Аниме" else "Манга",
+                            "${entry.progress} ${entry.item.unit}",{ group=""; open(entry.item) })
+                    }
+                }
+            }
+        },confirmButton={ TextButton({ group="" }) { Text("Жабу") } })
+    }
+    if (edit) {
+        var draft by rememberSaveable { mutableStateOf(name) }
+        AlertDialog(onDismissRequest = { edit = false }, title = { Text("Есімді өзгерту") },
+            text = {
+                OutlinedTextField(draft, { draft = it.take(28) }, singleLine = true,
+                    label = { Text("Есіміңіз") }, supportingText = { Text("${draft.length}/28") })
+            },
+            confirmButton = { TextButton(onClick = {
+                name = draft.trim()
+                prefs.edit().putString("name",name).apply()
+                edit = false
+            }, enabled = draft.isNotBlank()) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton({ edit = false }) { Text("Бас тарту") } })
+    }
+    if (settings) {
+        AlertDialog(onDismissRequest = { settings = false },
+            title = { Text(stringResource(R.string.settings)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().toggleable(value=winter,
+                        role=androidx.compose.ui.semantics.Role.Switch,onValueChange=setWinter),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Text("Жаңа жылдық безендіру",Modifier.weight(1f))
+                        Switch(checked=winter,onCheckedChange=null)
+                    }
+                    Row(Modifier.fillMaxWidth().toggleable(value = original,
+                        role = androidx.compose.ui.semantics.Role.Switch,
+                        onValueChange = {
+                            original = it
+                            prefs.edit().putBoolean("original", it).apply()
+                        }), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.original), Modifier.weight(1f).padding(end = 8.dp))
+                        Switch(checked = original, onCheckedChange = null)
+                    }
+                    HorizontalDivider()
+                    Text("AniVibe ${BuildConfig.VERSION_NAME}\nMyAnimeList • ${java.net.URI(BuildConfig.API_URL).host}",
+                        style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+            }, confirmButton = { TextButton({ settings = false }) { Text("Жабу") } })
     }
 }

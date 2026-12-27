@@ -6,9 +6,9 @@
 - [PR №7](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/7) Жасұлан, API құжаттамасы және өз сынақ дәлелдері: merge commit [442ba00](https://github.com/zhanibekibr01arthas-hub/AniVibe/commit/442ba0043e597f5a78fdd8440a30f9c79529ceb5).
 - [PR №8](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/8) Бекзат, Room құжаттамасы: merge commit [f2786db](https://github.com/zhanibekibr01arthas-hub/AniVibe/commit/f2786dbb65d5d9e5a909c4beb64833a7597fda24).
 
-Үш PR review/final-android тармағына біріктірілді. №5 сол тармақты integration-ға ұсынады. Main-ға тікелей push жасалмады. Жәнібектің қосылған аккаунты арқылы ChatGPT/Codex интеграцияны орындап, тексеріс материалдарын үйлестірді. Winter UI, API, Room сынақ дәлелдері нақты PR-ларға бөлінді.
+Үш PR review/final-android тармағына біріктірілді. №5 сол тармақты integration-ға merge commit [eee47f8](https://github.com/zhanibekibr01arthas-hub/AniVibe/commit/eee47f8acce331f313bab5768f72f4d8cb525a85) арқылы біріктірді. [№9 қорытынды PR](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/9) integration → main тармақтарына арналған; соңғы күйін осы PR-дан қараңыз. Main-ға тікелей push жасалмады. Жәнібектің қосылған аккаунты арқылы ChatGPT/Codex интеграцияны орындап, тексеріс материалдарын үйлестірді. Winter UI, API, Room сынақ дәлелдері нақты PR-ларға бөлінді.
 
-Соңғы main және Release жарияланымы үшін ортақ PR қаралуы, мұғалімнің Tenrai келісімі, негізгі соңғы APK жинағы мен жариялау рұқсаты қажет. Төмендегі мәтін бұрынғы жұмыс барысының нұсқаулығы.
+GitHub Pre-release үшін мұғалімнің Tenrai келісімі, соңғы main commit-тан жаңа APK жинау, құрылғыдағы тексеріс және жариялау рұқсаты қажет. Төмендегі мәтін бұрынғы жұмыс барысының нұсқаулығы.
 
 # GitHub · біріктіру және соңғы тексеріс
 

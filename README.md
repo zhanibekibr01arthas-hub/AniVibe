@@ -19,7 +19,7 @@
 
 [Пайдаланушының сынақ нәтижелері](docs/tests/winter-user-tests-2026-12-27.txt) · [PDF есеп](docs/AniVibe-report.pdf) · [Скриншоттар](docs/screenshots/).
 
-Бастапқы төрт PR integration тармағына біріктірілген. Winter жаңартуының [№6 UI](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/6), [№7 API және сынақтар](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/7), [№8 Room құжаттамасы](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/8) PR-лары review/final-android тармағына merge commit арқылы біріктірілді. [№5 PR](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/5) осы ортақ нұсқаны integration тармағына ұсынады. main және Release жаңартылған жоқ. APK Windows-та дәл сол Winter кодынан жиналды, соңғы main commit-тан әлі жиналмаған.
+Бастапқы төрт PR integration тармағына біріктірілген. Winter жаңартуының [№6 UI](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/6), [№7 API және сынақтар](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/7), [№8 Room құжаттамасы](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/8) PR-лары review/final-android тармағына merge commit арқылы біріктірілді. [№5 PR](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/5) integration тармағына біріктірілді. [№9 қорытынды PR](https://github.com/zhanibekibr01arthas-hub/AniVibe/pull/9) арқылы main нұсқасының күйін көруге болады. PDF есеп №9 PR ашылғанға дейінгі тексеріс нәтижелерін тіркейді. APK Windows-та дәл сол Winter кодынан жиналды, соңғы main commit-тан әлі жиналмаған; GitHub Release жарияланбаған.
 
 [API құжаттамасы](docs/API.md) · [Room тексерісі](docs/Bekzat-Database-Verification.md) · [APK деректері](docs/APK.md).
 

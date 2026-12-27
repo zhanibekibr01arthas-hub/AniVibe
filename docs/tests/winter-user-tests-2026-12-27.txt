@@ -1,0 +1,16 @@
+AniVibe Winter, 27.12.2026. Пайдаланушы Android Studio Terminal нәтижелерін чатқа жіберді.
+Windows, Gradle 8.9, JDK 21.
+:app:testDebugUnitTest — BUILD SUCCESSFUL in 23s (28 actionable tasks: 9 executed, 19 up-to-date).
+21 @Test әдісі кодта бар. Жеке XML есеп жіберілмеді.
+:app:connectedDebugAndroidTest — Android 17: 12 тест, 2 FAILED (Espresso InputManager.getInstance NoSuchMethodException).
+:app:connectedDebugAndroidTest — Pixel_8_2(AVD) Android 15 API 35: Starting 12 tests; 8/12 completed (0 skipped) (0 failed); Finished 12 tests; BUILD SUCCESSFUL in 35s (71 actionable tasks: 8 executed, 63 up-to-date).
+:app:assembleDebug — BUILD SUCCESSFUL in 4s (скриншот).
+APK (пайдаланушы жіберген): app-debug.apk; 10473545 байт.
+SHA-256: e120f3b2f55ced6ccfe3d869b91a40bb94f7cdd9176c751cbd4b308f763bca18
+APK ZIP CRC: барлық элементтер қатесіз. Manifest: kz.anivibe, 1.0.1, versionCode 2, minSdk 26, targetSdk 35, debuggable. DEX ішінде WinterProfileKt және Tenrai URL бар. 12 каталог JSON файлы бар. APK қолтаңба блогы бар, cryptographic signature verification орындалған жоқ.
+Profiler Heap Dump, Android 15, пайдаланушының екі нақты скриншоты:
+       Classes    Leaks  Duplicates  Count    Native bytes  Shallow bytes  Retained bytes
+1      7352       0      0           91192    4726292       7641027        5006204
+2      8195       0      0           127726   37811720      36116208       19250795
+Bitmap саны 10 -> 57, Native Size 4631204 -> 37679210. Жады өсімі суреттермен байланысты болуы мүмкін; екі snapshot-та 0 leak, ұзақ мерзімді тұрақтылық расталмаған.
+Офлайн сценарийі бойынша пайдаланушы скриншоты: 1 сақталған аниме, 2 серия, 1 таңдаулы, 2 прогресс оқиғасы. Қосылым күйі бөлек логпен расталмаған.

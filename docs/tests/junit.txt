@@ -1,0 +1,25 @@
+kz.anivibe.CatalogTest 4
+  PASS search
+  PASS identity
+  PASS manga
+  PASS upcoming
+kz.anivibe.OfflineTest 2
+  PASS offlineFilters
+  PASS bundledListsHaveTitles
+kz.anivibe.ProgressTest 7
+  PASS upperBound
+  PASS firstEpisode
+  PASS completed
+  PASS unknownTotal
+  PASS resume
+  PASS lowerBound
+  PASS markFinished
+kz.anivibe.RepositoryTest 8
+  PASS emptySearchIsNotAnError
+  PASS offlineSearchDoesNotShowDifferentPage
+  PASS loadsAndCaches
+  PASS timeoutWithoutCache
+  PASS expiredCacheSurvivesFailure
+  PASS freshCacheAvoidsNetwork
+  PASS malformedResponsePreservesCache
+  PASS badCacheCanBeReplaced

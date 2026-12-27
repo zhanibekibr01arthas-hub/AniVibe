@@ -11,11 +11,16 @@ android {
         applicationId 'kz.anivibe'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.0.1'
+        def endpoint = providers.gradleProperty("ANIVIBE_API_URL").getOrElse("https://api.tenrai.org/v1/")
+        if (!(endpoint ==~ /https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[a-zA-Z0-9._~-]+)*\//)) {
+            throw new GradleException("ANIVIBE_API_URL must be an HTTPS base URL ending in /")
+        }
+        buildConfigField "String", "API_URL", '"' + endpoint + '"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
-    buildFeatures { compose true }
+    buildFeatures { compose true; buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -36,4 +41,11 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4:1.7.5'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+// Room 1-нұсқаның сақталған сызбасы арқылы 2-нұсқаға өту кодын жасайды.
+kapt {
+    arguments {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
 }

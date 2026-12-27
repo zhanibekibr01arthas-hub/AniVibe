@@ -1,0 +1,6 @@
+anime genres 78
+Request(type=anime, section=0, text=, genre=0, state=0, popular=false, page=1) 20 Sousou no Frieren
+Request(type=anime, section=5, text=, genre=1, state=0, popular=false, page=1) 20 Fullmetal Alchemist: Brotherhood
+manga genres 79
+Request(type=manga, section=0, text=, genre=0, state=0, popular=false, page=1) 20 Berserk
+Request(type=manga, section=5, text=, genre=1, state=0, popular=false, page=1) 20 Berserk

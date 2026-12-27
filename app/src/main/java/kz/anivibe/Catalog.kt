@@ -8,7 +8,7 @@ data class Named(val name:String?)
 data class Entry(val mal_id:Int,val title:String?,val title_japanese:String?,
     val images:Images?,val score:Double?,val year:Int?,val aired:DateInfo?,val published:DateInfo?,
     val genres:List<Genre>?,val episodes:Int?,val chapters:Int?,val volumes:Int?,
-    val studios:List<Named>?,val authors:List<Named>?,val status:String?) {
+    val studios:List<Named>?,val authors:List<Named>?,val status:String?,val members:Int?=null) {
     fun convert(type:String):Title {
         val picture=images?.jpg
         val origin=(studios?:authors).orEmpty().mapNotNull { it.name }.joinToString()

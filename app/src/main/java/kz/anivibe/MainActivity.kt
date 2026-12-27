@@ -171,7 +171,7 @@ class MainActivity:ComponentActivity(){
                     }
                 }
             }
-            composable(tabs[3]){ Profile(saved,open) }
+            composable(tabs[3]){ Profile(vm,saved,open) }
             composable("detail"){
                 val t=vm.selected
                 if(t==null) LaunchedEffect(Unit){nav.popBackStack()}
@@ -259,11 +259,15 @@ class MainActivity:ComponentActivity(){
         if(s!=null)TextButton({confirm=true}){Text("Жинақтан алып тастау",color=Color(0xFFFF9999))}
     }
     if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("Жинақтан өшірейік пе?")},
-        text={Text("Сақталған прогресс те өшеді.")},
+        text={Text("Осы шығармаға қатысты сақталған мәліметтер мен өзгерістер тарихы да өшеді.")},
         confirmButton={TextButton({confirm=false;vm.change(t,delete=true)}){Text("Өшіру")}},
         dismissButton={TextButton({confirm=false}){Text("Бас тарту")}})
 }
-@Composable private fun Profile(saved:List<Saved>,open:(Title)->Unit){
+@Composable private fun Profile(vm:CatalogVM,saved:List<Saved>,open:(Title)->Unit){
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    // Профиль ашық тұрғанда статистика мен тарихтың өзгерістерін бақылап отырамыз.
+    val stats by vm.libraryStats.collectAsStateWithLifecycle(initialValue = emptyList())
+    val history by vm.recentHistory.collectAsStateWithLifecycle(initialValue = emptyList())
     val prefs=LocalContext.current.getSharedPreferences("profile",0)
     var name by rememberSaveable {mutableStateOf(prefs.getString("name","Көрермен").orEmpty())}
     var edit by remember {mutableStateOf(false)}
@@ -276,13 +280,8 @@ class MainActivity:ComponentActivity(){
                 TextButton({edit=true}){Text("Есімді өзгерту")}
             }
         }
-        items(listOf("anime","manga")){type->
-            val list=saved.filter { it.item.type==type }
-            Column(Modifier.fillMaxWidth().background(panel,curve).padding(15.dp)){
-                Text(if(type=="anime")"Аниме" else "Манга",color=accent)
-                Text("Аяқталғаны — "+list.count { it.state==1 })
-                Text((if(type=="anime")"Көрген сериялар" else "Оқыған тараулар")+" — "+list.sumOf { it.progress })
-            }
+        librarySections(stats, history, expanded, { expanded = !expanded }) { key ->
+            saved.firstOrNull { it.key == key }?.let { open(it.item) }
         }
         item {
             Heading("Таңдаулылар")
@@ -297,7 +296,7 @@ class MainActivity:ComponentActivity(){
                 Switch(original,{original=it;prefs.edit().putBoolean("original",it).apply()})
             }
             Heading("Қосымша туралы")
-            Text("AniVibe 1.0 • Аниме және манга каталогы\nДерек көзі — Jikan / MyAnimeList",color=muted)
+            Text("AniVibe ${BuildConfig.VERSION_NAME} • Аниме және манга каталогы\nДерек көзі — MyAnimeList • ${java.net.URI(BuildConfig.API_URL).host}",color=muted)
         }
     }
     if(edit){

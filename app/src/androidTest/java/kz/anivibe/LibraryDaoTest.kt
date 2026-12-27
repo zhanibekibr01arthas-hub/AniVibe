@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -190,5 +191,27 @@ class LibraryDaoTest {
         assertEquals(emptyList<HistoryRow>(), dao.history(50).first())
         dao.save(saved.copy(progress = 4))
         assertEquals(3, dao.history(1).first().single().fromProgress)
+    }
+
+    @Test fun cachedRatingsAndProgressAfterReopen() = runBlocking {
+        val requests = listOf(Request("anime"),Request("manga"),Request("anime",5,genre=1))
+        val source = Repository(dao) { q ->
+            val file = if (q.section == 5) q.type else "top_" + q.type
+            context.assets.open("catalog/$file.json").bufferedReader().use {
+                com.google.gson.Gson().fromJson(it,Page::class.java)
+            }
+        }
+        val pages = requests.map { source.load(it,true).last().result!! }
+        val t = pages.first().items.first()
+        dao.save(Saved(t.key,t,1))
+        db.close()
+        db = open()
+        val disconnected = Repository(dao) { throw java.io.IOException() }
+        requests.forEachIndexed { i,q ->
+            val result = disconnected.load(q,true).last()
+            assertEquals(pages[i],result.result)
+            assertEquals(true,result.error != null)
+        }
+        assertEquals(1,dao.read(t.key)?.progress)
     }
 }

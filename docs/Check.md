@@ -10,6 +10,13 @@
 - Төрт PR GitHub-та integration тармағына №2 → №3 → №1 → №4 ретімен merge commit арқылы біріктірілді. integration ұшы 41061ca; main ұшы 61e5b99 қалды. Жаңарған integration файлдары жергілікті тексеріс негізімен README.md-ден басқа байт бойынша сәйкес. Ортақ түзетулер жеке review/final-android тармағында тексеріледі; соңғы merge және Release әлі жасалған жоқ.
 - [Аниме](screenshots/anime-offline.png) және [манга](screenshots/manga-offline.png) скриншоттары алдыңғы эмулятор сынағынан алынған. Олар онлайн сервер мен жаңа құрылғы сынағын растамайды.
 
+## Ескі дерекқордағы Shelf миграциясына түзету
+
+27.12.2026 күні Pixel 8 эмуляторында Logcat `Migration didn't properly handle: Shelf` қатесін көрсетті. 1 → 2 жаңарту кезінде кесте табылмаған. `EnsureLegacyShelf` AutoMigration callback-і `CREATE TABLE IF NOT EXISTS` арқылы кестені Room сызбасымен бірдей құрады. Бар жинаққа, прогресс пен кэшке destructive migration қолданылмайды.
+
+- SQL регрессия сынағы нақты Kotlin SQL мәтінін алып, ескі Shelf жоқ дерекқорға қолданды; сызба, жинақ, таңдаулы, тарих және бар кэш сақталуы тексерілді. **12/12 өтті** ([лог](tests/sqlite-legacy-shelf-2026-12-27.txt)).
+- `migrationFromLegacyV1WithoutShelfCreatesItAndKeepsProgress` Android регрессия тесті қосылды. Gradle 8.9 жүктеуіне желі қайта кедергі болды; жаңа Android сынағы әлі орындалмады. Түзетілген жобаны сол Pixel 8 эмуляторында деректерді өшірмей Run жасап тексеріңіз.
+
 ## Бұрынғы сынақтар (архивтен)
 
 | Тексеру | Нәтиже |

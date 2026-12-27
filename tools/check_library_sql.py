@@ -128,6 +128,28 @@ class Checks(unittest.TestCase):
             event(self.db, "missing", 3, 4)
         self.assertEqual(self.db.execute(sql["previousProgress"], {"id": "anime-7"}).fetchone(), (3,))
 
+    def test_legacy_v1_without_shelf_is_repaired_without_data_loss(self):
+        """Shelf жоқ ерте 1-нұсқада жинақ пен прогресс сақталады."""
+        old = sqlite3.connect(":memory:")
+        self.addCleanup(old.close)
+        old.execute("PRAGMA foreign_keys = ON")
+        create_table(old, next(t for t in schema(1) if t["tableName"] == "Saved"))
+        put(old, "anime-7", 3, favorite=1)
+        create_table(old, next(t for t in schema(2) if t["tableName"] == "ProgressHistory"))
+        repair = re.search(r'db\.execSQL\("""(\s*CREATE TABLE IF NOT EXISTS `Shelf`.*?)"""\.trimIndent\(\)\)', source, re.S)
+        self.assertIsNotNone(repair, "Legacy Shelf SQL must be present in Kotlin")
+        old.execute(repair.group(1))
+        expected = test_db(2)
+        self.addCleanup(expected.close)
+        self.assertEqual(old.execute("PRAGMA table_info(Shelf)").fetchall(),
+                         expected.execute("PRAGMA table_info(Shelf)").fetchall())
+        self.assertEqual(old.execute(sql["statistics"]).fetchall(), [("anime", 1, 1, 0, 1, 0, 3)])
+        self.assertFalse(old.execute(sql["history"], {"limit": 50}).fetchall())
+        old.execute("INSERT INTO Shelf VALUES ('top','[]',1)")
+        old.execute(repair.group(1))  # Қайталап шақырса да, бар кэш өшпейді.
+        self.assertEqual(old.execute(sql["cached"], {"id": "top"}).fetchone(), ("top", "[]", 1))
+        self.assertEqual(old.execute("PRAGMA foreign_key_check").fetchall(), [])
+
     def test_schema_delta_keeps_v1_rows(self):
         """Тарих кестесі қосылғанда бұрынғы жинақ пен кэш сақталады."""
         self.assertEqual(schema(1), schema(2)[:2])

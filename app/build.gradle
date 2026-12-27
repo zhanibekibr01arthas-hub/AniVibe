@@ -37,3 +37,10 @@ dependencies {
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4:1.7.5'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
+
+// Room 1-нұсқаның сақталған сызбасы арқылы 2-нұсқаға өту кодын жасайды.
+kapt {
+    arguments {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
+}

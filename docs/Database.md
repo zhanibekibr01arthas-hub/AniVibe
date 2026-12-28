@@ -6,6 +6,55 @@
 - `ProgressHistory` кестесінде санның қалай және қашан өзгергені жазылады. Мысалы, қолданушы «+» батырмасын басса, 3 → 4 деген жазба пайда болады. Тек жүрекшені басса, тарихқа ештеңе қосылмайды. Қолданба қолданушы өзі белгілеген санды ғана есепке алады.
 - `Shelf` кестесінде каталогтың соңғы 80 беті сақталады. Екі беттің жазылған уақыты бірдей болса, `rowid` мәні үлкен бетке басымдық беріледі. Кэшті тазарту жеке жинаққа әсер етпейді.
 
+## ER-диаграмма
+
+Диаграмма дерекқордың қазіргі 2-нұсқасын көрсетеді. Ол Room экспорттаған [2.json](../app/schemas/kz.anivibe.LibraryDb/2.json) сызбасы бойынша жасалған. Есепке салуға [PNG нұсқасын](er-diagram.png) қолдануға болады.
+
+```mermaid
+erDiagram
+    Saved ||--o{ ProgressHistory : "өзгеріс тарихы"
+
+    Saved {
+        TEXT key PK "түрі мен ID, мысалы anime-7"
+        INTEGER progress "серия не тарау саны"
+        INTEGER state "0 басталған, 1 аяқталған, 2 жоспарда"
+        INTEGER favorite "таңдаулы белгісі, 0 не 1"
+        INTEGER updated "соңғы өзгеріс уақыты, мс"
+        INTEGER id "Title: MyAnimeList ID"
+        TEXT type "Title: anime не manga"
+        TEXT name "Title: атауы"
+        TEXT original "Title: жапонша атауы"
+        TEXT poster "Title: постер сілтемесі"
+        REAL score "Title: рейтинг"
+        TEXT year "Title: шыққан жылы"
+        TEXT genres "Title: жанрлар"
+        INTEGER total "Title: барлық серия не тарау"
+        TEXT maker "Title: студия не автор"
+        TEXT status "Title: шығу күйі"
+        INTEGER volumes "Title: том саны"
+    }
+
+    ProgressHistory {
+        INTEGER eventId PK "автоматты нөмір"
+        TEXT titleKey FK "Saved.key мәніне сілтеме"
+        INTEGER fromProgress "бұрынғы сан"
+        INTEGER toProgress "жаңа сан"
+        INTEGER recordedAt "өзгерген уақыты, мс"
+    }
+
+    Shelf {
+        TEXT key PK "каталог сұранысының кілті"
+        TEXT payload "беттің JSON мазмұны"
+        INTEGER updated "кэшке жазылған уақыты, мс"
+    }
+```
+
+- `Saved` → `ProgressHistory` — бірге-көп байланыс. Бір шығарманың тарихында бірнеше жазба болуы да, бірде-бір жазба болмауы да мүмкін. Әр тарих жазбасы тек бір шығармаға тиесілі.
+- `ProgressHistory.titleKey` — `Saved.key` бағанына сілтейтін сыртқы кілт. `ON DELETE CASCADE` ережесі шығармамен бірге оның тарихын да өшіреді. Іздеуді жылдамдату үшін бұл бағанға `index_ProgressHistory_titleKey` индексі қосылған.
+- `Shelf` басқа кестелермен байланыспайды. Ол — каталогтың уақытша кэші, сондықтан оны тазарту жинаққа әсер етпейді.
+- `Title` — бөлек кесте емес. Room оның 12 өрісін `@Embedded` арқылы `Saved` кестесінің бағандарына айналдырады. Диаграммада олар «Title:» деп белгіленген.
+- Барлық баған `NOT NULL`.
+
 ## Кодты қалай түсіндіруге болады?
 
 1. `RoomLibraryDao.save()` бұрынғы санды оқиды. Жазба жоқ болса, бастапқы мәні нөл болады.
